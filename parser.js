@@ -224,7 +224,8 @@
     foodBefore: /\b(before (?:food|foods|meals?|eating|breakfast|lunch|dinner)|empty stomach|khali pet|khaali pet|(?:khane|khaane|khana|khaana) (?:se |ke )?(?:pehle|pahle|pehele|pahele))\b/,
     foodAfter: /\b(after (?:food|foods|meals?|eating|breakfast|lunch|dinner)|(?:khane|khaane|khana|khaana)(?: khane)? (?:ke )?(?:baad|bad))\b/,
     followUp: /\b(follow[\s-]?up|review|come back|revisit|report back|see me|dobara|wapas aana|wapas aaye|next visit)\b/,
-    continuation: /^(take|takes|give|use|have|to be taken|it|this|lena|lein|le lo|lo|dena|khaye|khayein)\b/,
+    // Also "1 tablet to be taken ..." — a dose quantity with no drug name refers to the previous medicine.
+    continuation: new RegExp('^(?:\\d+(?:\\.\\d+)? ?' + FORM + '\\b|take|takes|give|use|have|to be taken|it|this|lena|lein|le lo|lo|dena|khaye|khayein)\\b'),
   };
 
   function extractCount(s) {

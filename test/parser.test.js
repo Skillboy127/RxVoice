@@ -138,5 +138,21 @@ test('17. misspelt drug gets a suggestion', () => {
   assert.ok(/Did you mean Paracetamol/.test(msg), msg);
 });
 
+test('18. "One tablet to be taken ..." with no drug name fills only empty fields of the previous card', () => {
+  const r = P.parse('Tablet: Levocetirizine 5 mg at once at night for 5 days. One tablet to be taken at night after food and steam inhalation.');
+  assert.strictEqual(r.medicines.length, 1);       // "steam inhalation" is not a drug: no card
+  const c = r.medicines[0];
+  assert.strictEqual(c.drug, 'Levocetirizine');
+  assert.strictEqual(c.strength, '5 mg');
+  assert.strictEqual(slots(c), 'night');
+  assert.strictEqual(c.days, 5);
+  assert.strictEqual(c.foodRelation, 'after');     // was empty, now filled
+  // A different known drug in the follow-up sentence still makes a new card.
+  const r2 = P.parse('Levocetirizine 5 mg at night for 5 days. One tablet of paracetamol 500 mg twice a day for 3 days.');
+  assert.strictEqual(r2.medicines.length, 2);
+  assert.strictEqual(r2.medicines[0].foodRelation, '');
+  assert.strictEqual(r2.medicines[1].drug, 'Paracetamol');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
