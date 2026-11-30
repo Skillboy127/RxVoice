@@ -256,7 +256,7 @@
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Server error (' + res.status + ')');
-      els.link.value = data.url;
+      els.link.value = window.location.origin + data.path;
       els.open.href = data.path;
       els.copyMsg.textContent = '';
       els.review.classList.add('hidden');
