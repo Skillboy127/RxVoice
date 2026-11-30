@@ -1,3 +1,114 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Rx Voice</title></head>
-<body><h1>Rx Voice — hello world</h1></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rx Voice — Doctor</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Rx Voice</h1>
+  <p class="muted">Dictate a prescription. Check every card. Then send the patient a link they can read in their own language.</p>
+
+  <section class="card" aria-labelledby="patient-h">
+    <h2 id="patient-h">Patient</h2>
+    <div class="row">
+      <div class="field"><label for="pname">Patient name</label><input id="pname" type="text" autocomplete="off" placeholder="e.g. Asha Rao"></div>
+      <div class="field"><label for="pphone">Patient phone</label><input id="pphone" type="tel" autocomplete="off" placeholder="e.g. 90000 00000"></div>
+    </div>
+    <p class="small muted">Prototype: use made-up data only.</p>
+  </section>
+
+  <section class="card" aria-labelledby="dict-h">
+    <h2 id="dict-h">Dictation</h2>
+    <label for="dictation" class="small muted">Click here and speak with Wispr Flow, type, or use the mic button.</label>
+    <textarea id="dictation" placeholder="e.g. Paracetamol 650 mg twice a day after food for 3 days. Follow up after one week."></textarea>
+    <div class="mic-row">
+      <button id="mic" class="mic" type="button" aria-label="Start recording" title="Start recording">🎤</button>
+      <div>
+        <div id="micStatus" class="muted">Tap the mic to dictate (English, India).</div>
+        <button id="sample" type="button">Load sample prescription</button>
+      </div>
+    </div>
+    <div id="live" class="live hidden" aria-live="polite"></div>
+    <div id="unsupported" class="alert warn hidden">Speech not supported in this browser. Type or use the sample button.</div>
+    <div id="hearError" class="alert bad hidden" role="alert">
+      I couldn't hear that clearly.<br>
+      <button id="rerecord" type="button" class="primary">Re-record</button>
+    </div>
+    <button id="make" type="button" class="primary big" style="margin-top:14px">Make prescription</button>
+  </section>
+
+  <section id="review" class="hidden" aria-labelledby="review-h">
+    <h2 id="review-h">Check the prescription</h2>
+    <p class="small muted">Every field can be edited. Red cards must be fixed or confirmed. Nothing is sent until you press Send.</p>
+    <div id="cards"></div>
+    <button id="addMed" type="button">+ Add medicine</button>
+
+    <div class="card" style="margin-top:16px">
+      <div class="field"><label for="notes">Notes (general advice)</label><textarea id="notes" rows="2"></textarea></div>
+      <div class="field"><label for="followUp">Follow-up</label><input id="followUp" type="text"></div>
+      <p class="small muted">Notes are shown to the patient in your original words, not translated.</p>
+    </div>
+
+    <div class="send-bar">
+      <div id="sendHint" class="alert bad hidden"></div>
+      <button id="send" type="button" class="primary big">Send to patient</button>
+    </div>
+  </section>
+
+  <section id="result" class="card hidden" aria-live="polite">
+    <h2>Sent ✓</h2>
+    <p>Share this link with the patient:</p>
+    <div class="linkbox">
+      <input id="link" type="text" readonly aria-label="Patient link">
+      <button id="copy" type="button" class="primary">Copy</button>
+      <a id="open" class="small" target="_blank" rel="noopener">Open</a>
+    </div>
+    <p id="copyMsg" class="small muted" aria-live="polite"></p>
+    <button id="newRx" type="button">New prescription</button>
+  </section>
+</main>
+
+<template id="cardTpl">
+  <article class="card med">
+    <div class="med-head">
+      <strong class="title"></strong>
+      <span class="chip"></span>
+    </div>
+    <div class="row">
+      <div class="field" data-field="drug"><label>Drug</label><input type="text" name="drug" autocomplete="off"></div>
+      <div class="field" data-field="strength"><label>Strength</label><input type="text" name="strength" placeholder="e.g. 500 mg" autocomplete="off"></div>
+    </div>
+    <div class="field" data-field="timesPerDay">
+      <label>When to take</label>
+      <div class="slots">
+        <label class="toggle"><input type="checkbox" name="morning"> ☀️ Morning</label>
+        <label class="toggle"><input type="checkbox" name="afternoon"> 🌤️ Afternoon</label>
+        <label class="toggle"><input type="checkbox" name="night"> 🌙 Night</label>
+        <label class="toggle"><input type="checkbox" name="asNeeded"> Only when needed</label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" data-field="foodRelation"><label>Food</label>
+        <select name="foodRelation">
+          <option value="">— Not stated —</option>
+          <option value="before">Before food</option>
+          <option value="after">After food</option>
+          <option value="none">With or without food</option>
+        </select>
+      </div>
+      <div class="field" data-field="days"><label>Days</label><input type="number" name="days" min="1" max="365" inputmode="numeric"></div>
+    </div>
+    <ul class="issues"></ul>
+    <label class="confirm hidden"><input type="checkbox" name="confirmed"> I have checked this card. Send it as it is.</label>
+    <div class="source"></div>
+    <button type="button" class="link remove">Remove this medicine</button>
+  </article>
+</template>
+
+<script src="/lib/parser.js"></script>
+<script src="/doctor.js"></script>
+</body>
+</html>

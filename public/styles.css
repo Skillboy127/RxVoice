@@ -1,0 +1,157 @@
+/* Rx Voice — plain CSS, no framework. High contrast, large tap targets. */
+:root {
+  --ink: #111;
+  --muted: #444;
+  --bg: #f4f4f0;
+  --card: #fff;
+  --line: #222;
+  --brand: #0b5394;
+  --brand-ink: #fff;
+  --ok: #0a6b2d;
+  --ok-bg: #e3f5e8;
+  --bad: #b00020;
+  --bad-bg: #fde8eb;
+  --warn: #8a5a00;
+  --warn-bg: #fff4d6;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.45;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.7rem; margin: 0.2em 0 0.4em; }
+h2 { font-size: 1.25rem; margin: 0 0 0.6em; }
+a { color: var(--brand); }
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; }
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin: 0 0 16px;
+}
+.notice { text-align: center; padding: 28px 16px; }
+
+/* ---------- Form controls ---------- */
+label { display: block; font-weight: 600; margin: 0 0 4px; }
+input[type=text], input[type=tel], input[type=number], select, textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 10px 12px;
+  border: 2px solid #666;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+}
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: 3px solid #f0b400;
+  outline-offset: 2px;
+}
+textarea#dictation { min-height: 190px; font-size: 1.15rem; resize: vertical; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.row > * { flex: 1 1 200px; }
+
+button {
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+button.big { font-size: 1.3rem; min-height: 64px; width: 100%; }
+button.link { border: none; background: none; color: var(--brand); text-decoration: underline; padding: 4px; min-height: 0; }
+
+/* ---------- Doctor: dictation ---------- */
+.mic-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; flex-wrap: wrap; }
+.mic {
+  width: 88px; height: 88px; border-radius: 50%;
+  font-size: 2.2rem; padding: 0;
+  background: var(--brand); color: #fff; border-color: var(--brand);
+  flex: 0 0 auto;
+}
+.mic.recording { background: var(--bad); border-color: var(--bad); animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(176, 0, 32, .5); } 50% { box-shadow: 0 0 0 14px rgba(176, 0, 32, 0); } }
+.live {
+  margin-top: 10px; min-height: 2.6em; padding: 8px 12px;
+  border: 2px dashed #888; border-radius: 10px; background: #fafafa;
+  font-style: italic; color: var(--muted);
+}
+.alert { padding: 12px 14px; border-radius: 10px; border: 2px solid; margin-top: 12px; font-weight: 600; }
+.alert.bad { color: var(--bad); background: var(--bad-bg); border-color: var(--bad); }
+.alert.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+.alert.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.alert button { margin-top: 8px; }
+
+/* ---------- Doctor: medicine cards ---------- */
+.med { border-width: 3px; }
+.med.state-ok { border-color: var(--ok); }
+.med.state-bad { border-color: var(--bad); background: #fffafa; }
+.med-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.chip { font-size: 0.85rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 2px solid; }
+.chip.ok { color: var(--ok); background: var(--ok-bg); }
+.chip.bad { color: var(--bad); background: var(--bad-bg); }
+.chip.confirmed { color: var(--warn); background: var(--warn-bg); }
+.field { margin-bottom: 10px; }
+.field.has-error input, .field.has-error select, .field.has-error .slots { border-color: var(--bad); background: var(--bad-bg); }
+.field.has-warn select { border-color: var(--warn); background: var(--warn-bg); }
+.slots { display: flex; gap: 8px; flex-wrap: wrap; border: 2px solid transparent; border-radius: 10px; padding: 2px; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; border: 2px solid #666; border-radius: 10px; padding: 8px 12px; cursor: pointer; background: #fff; margin: 0; }
+.toggle input { width: 22px; height: 22px; margin: 0; }
+.toggle:has(input:checked) { background: #dbe9f7; border-color: var(--brand); }
+.issues { margin: 8px 0 0; padding: 0; list-style: none; }
+.issues li { padding: 6px 10px; border-radius: 8px; margin-top: 4px; font-weight: 600; }
+.issues li.error { color: var(--bad); background: var(--bad-bg); }
+.issues li.warn { color: var(--warn); background: var(--warn-bg); }
+.confirm { margin-top: 10px; display: flex; gap: 8px; align-items: center; font-weight: 700; }
+.confirm input { width: 24px; height: 24px; }
+.source { margin-top: 8px; font-size: 0.85rem; color: var(--muted); }
+.send-bar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0 4px; }
+.linkbox { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.linkbox input { flex: 1 1 260px; font-family: ui-monospace, Consolas, monospace; }
+
+/* ---------- Patient page ---------- */
+body.patient { font-size: 20px; background: #fff; }
+body.patient .wrap { max-width: 560px; padding: 12px; }
+body.patient .card { border-width: 3px; }
+.langs { display: grid; gap: 12px; }
+.langs button { font-size: 1.5rem; min-height: 72px; }
+.p-med .drug { font-size: 1.6rem; font-weight: 800; margin: 0; word-break: break-word; }
+.p-med .strength { font-size: 1.25rem; font-weight: 700; margin: 2px 0 12px; }
+.p-med .num { font-size: 1rem; font-weight: 700; color: var(--muted); }
+.p-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.p-slot { text-align: center; border: 3px solid var(--line); border-radius: 12px; padding: 8px 4px; font-weight: 700; font-size: 1rem; }
+.p-slot .icon { font-size: 2rem; display: block; line-height: 1.2; }
+.p-slot.on { background: #ffe57a; }
+.p-slot.off { border-style: dashed; border-color: #999; color: #767676; background: #f2f2f2; }
+.p-slot.off .icon { filter: grayscale(1); opacity: 0.45; }
+.p-slot .mark { display: block; font-size: 1.2rem; }
+.p-line { display: flex; align-items: center; gap: 12px; font-size: 1.2rem; font-weight: 700; padding: 8px 0; border-top: 2px solid #ddd; }
+.p-line .icon { font-size: 1.8rem; width: 2.2rem; text-align: center; }
+.orig-label { display: inline-block; font-size: 0.8rem; font-weight: 700; color: var(--muted); border: 1px solid #999; border-radius: 6px; padding: 1px 6px; margin-bottom: 4px; }
+.orig { font-size: 1.15rem; white-space: pre-wrap; }
+.spinner { width: 44px; height: 44px; margin: 0 auto 12px; border: 5px solid #ccc; border-top-color: var(--brand); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toolbar { display: grid; gap: 10px; margin-bottom: 16px; }
+
+@media (max-width: 400px) {
+  body.patient { font-size: 18px; }
+  .p-slot { font-size: 0.85rem; }
+  .p-med .drug { font-size: 1.4rem; }
+}

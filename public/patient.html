@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Your prescription — Rx Voice</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="patient">
+<main class="wrap">
+  <div id="loading" class="card notice" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="loadingText">Loading your prescription…</p>
+  </div>
+
+  <div id="loadError" class="card notice hidden" role="alert">
+    <h1 id="loadErrorTitle">Could not load</h1>
+    <p id="loadErrorText"></p>
+    <button id="retry" type="button" class="primary big">Try again</button>
+  </div>
+
+  <section id="chooser" class="hidden" aria-labelledby="choose-h">
+    <h1 id="choose-h">Choose your language<br><span class="small muted">भाषा चुनें · ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</span></h1>
+    <div class="langs">
+      <button type="button" data-lang="en" lang="en">English</button>
+      <button type="button" data-lang="hi" lang="hi">हिन्दी</button>
+      <button type="button" data-lang="kn" lang="kn">ಕನ್ನಡ</button>
+    </div>
+  </section>
+
+  <section id="rx" class="hidden">
+    <h1 id="rxTitle"></h1>
+    <p id="rxFor" class="muted"></p>
+    <div class="toolbar">
+      <button id="play" type="button" class="primary big">▶ Play</button>
+      <div id="noAudio" class="alert warn hidden"></div>
+      <button id="changeLang" type="button"></button>
+    </div>
+    <div id="meds"></div>
+    <div id="extra"></div>
+    <p id="footer" class="small muted"></p>
+  </section>
+</main>
+<script src="/lib/translations.js"></script>
+<script src="/patient.js"></script>
+</body>
+</html>
