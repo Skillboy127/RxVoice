@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Your prescription — Rx Voice</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Sans+Kannada:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="patient">
@@ -21,7 +23,7 @@
   </div>
 
   <section id="chooser" class="hidden" aria-labelledby="choose-h">
-    <h1 id="choose-h">Choose your language<br><span class="small muted">भाषा चुनें · ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</span></h1>
+    <h1 id="choose-h">Choose your language<br><span class="muted" style="font-size:.75em;font-weight:500">भाषा चुनें · ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</span></h1>
     <div class="langs">
       <button type="button" data-lang="en" lang="en">English</button>
       <button type="button" data-lang="hi" lang="hi">हिन्दी</button>
@@ -30,12 +32,22 @@
   </section>
 
   <section id="rx" class="hidden">
+    <nav id="langSwitch" class="lang-switch" aria-label="Language · भाषा · ಭಾಷೆ">
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+      <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+      <button type="button" data-lang="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
+    </nav>
     <h1 id="rxTitle"></h1>
     <p id="rxFor" class="muted"></p>
     <div class="toolbar">
-      <button id="play" type="button" class="primary big">▶ Play</button>
+      <button id="play" type="button" class="play-btn">
+        <span class="play-ico" aria-hidden="true">
+          <svg class="ico-play" width="28" height="28" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg>
+          <svg class="ico-stop" width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>
+        </span>
+        <span id="playLabel">Play</span>
+      </button>
       <div id="noAudio" class="alert warn hidden"></div>
-      <button id="changeLang" type="button"></button>
     </div>
     <div id="meds"></div>
     <div id="extra"></div>

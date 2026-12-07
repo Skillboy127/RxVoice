@@ -45,7 +45,6 @@
   function setRecordingUI(on) {
     recording = on;
     els.mic.classList.toggle('recording', on);
-    els.mic.textContent = on ? '■' : '🎤';
     els.mic.setAttribute('aria-label', on ? 'Stop recording' : 'Start recording');
     els.micStatus.textContent = on ? 'Listening… tap ■ to stop.' : 'Tap the mic to dictate (English, India).';
     els.live.classList.toggle('hidden', !on);
@@ -97,7 +96,7 @@
   $('sample').addEventListener('click', () => {
     els.text.value = SAMPLES[sampleIndex];
     sampleIndex = (sampleIndex + 1) % SAMPLES.length;
-    $('sample').textContent = 'Load sample prescription (' + (sampleIndex + 1) + ' of ' + SAMPLES.length + ' next)';
+    $('sampleLabel').textContent = 'Load sample prescription (' + (sampleIndex + 1) + ' of ' + SAMPLES.length + ' next)';
     els.hearError.classList.add('hidden');
   });
 
@@ -134,6 +133,16 @@
 
   // ---------- Cards ----------
   const tpl = $('cardTpl');
+
+  // Status icons: each state has its own shape as well as its own colour and label.
+  const svg = (paths) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+  const ICONS = {
+    ok: svg('<circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.7 2.7L16 9.8"/>'),
+    note: svg('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+    bad: svg('<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M15 9l-6 6M9 9l6 6"/>'),
+    confirmed: svg('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
+  };
 
   function renderCards() {
     els.cards.innerHTML = '';
@@ -192,7 +201,7 @@
     issues.forEach((i) => {
       const li = document.createElement('li');
       li.className = i.level;
-      li.textContent = (i.level === 'error' ? '⚠ ' : 'ℹ ') + i.msg;
+      li.textContent = (i.level === 'error' ? '✕ ' : '! ') + i.msg;
       const m = i.msg.match(/Did you mean (.+)\?$/);
       if (m) {
         const fix = document.createElement('button');
@@ -215,11 +224,13 @@
     confirmBox.classList.toggle('hidden', errors.length === 0);
     if (errors.length === 0 && card.confirmed) card.confirmed = false;
     const chip = node.querySelector('.chip');
-    const blocked = errors.length > 0 && !card.confirmed;
-    node.classList.toggle('state-bad', blocked);
-    node.classList.toggle('state-ok', !blocked);
-    chip.className = 'chip ' + (errors.length === 0 ? 'ok' : card.confirmed ? 'confirmed' : 'bad');
-    chip.textContent = errors.length === 0 ? '✓ Looks complete' : card.confirmed ? 'Confirmed by doctor' : 'Please check';
+    const hasNote = issues.some((i) => i.level === 'warn');
+    const status = errors.length > 0 ? (card.confirmed ? 'confirmed' : 'bad') : hasNote ? 'note' : 'ok';
+    const LABELS = { ok: 'Looks complete', note: 'Has a note', bad: 'Please check', confirmed: 'Confirmed by doctor' };
+    ['ok', 'note', 'bad', 'confirmed'].forEach((s) => node.classList.toggle('state-' + s, s === status));
+    chip.className = 'chip ' + status;
+    chip.innerHTML = ICONS[status];
+    chip.append(LABELS[status]);
   }
 
   function updateSendState() {
