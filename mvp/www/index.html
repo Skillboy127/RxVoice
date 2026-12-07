@@ -21,7 +21,7 @@
 
 <main class="wrap">
   <!-- Doctor details: asked once, kept on this phone -->
-  <section id="setup" class="narrow hidden" aria-labelledby="setup-h">
+  <section id="setup" class="screen narrow hidden" aria-labelledby="setup-h">
     <h1 id="setup-h">Doctor details</h1>
     <p class="lead">These go at the top of every prescription image. They are saved only on this phone.</p>
     <form id="setupForm" class="card" autocomplete="off">
@@ -36,9 +36,11 @@
         <button type="submit" class="primary big">Save details</button>
       </div>
     </form>
+    <p id="appVersion" class="small muted" style="text-align:center"></p>
   </section>
 
-  <div id="compose" class="narrow hidden">
+  <div id="compose" class="screen narrow hidden">
+    <p class="step">Step 1 of 3</p>
     <h1>New prescription</h1>
     <p class="lead">Dictate, check every card, then share the prescription as an image on WhatsApp.</p>
 
@@ -82,11 +84,16 @@
     </section>
   </div>
 
-  <section id="review" class="hidden" aria-labelledby="review-h" style="margin-top:40px">
-    <div class="review-head">
-      <h2 id="review-h" style="font-size:1.9rem;margin:0">Check the prescription</h2>
+  <section id="review" class="screen hidden" aria-labelledby="review-h">
+    <div class="screen-head">
+      <button id="backToCompose" type="button" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Dictation
+      </button>
+      <span class="step">Step 2 of 3</span>
     </div>
-    <p class="small muted" style="margin:0">Every field can be edited. Red cards must be fixed or confirmed. Nothing is shared until you press Share.</p>
+    <h1 id="review-h">Check the prescription</h1>
+    <p class="small muted" style="margin:0">Every field can be edited. Tick <b>I have checked this medicine</b> on every card. Red cards must be fixed first, or ticked to use them as they are.</p>
     <div id="cards"></div>
     <button id="addMed" type="button">+ Add medicine</button>
 
@@ -96,13 +103,20 @@
     </div>
 
     <div class="send-bar">
-      <div id="sendHint" class="alert bad hidden"></div>
+      <p id="sendHint" class="send-hint" aria-live="polite"></p>
       <button id="send" type="button" class="primary big">Create prescription image</button>
     </div>
   </section>
 
-  <section id="result" class="narrow hidden" aria-labelledby="result-h" style="margin-top:24px">
-    <h2 id="result-h" style="font-size:1.7rem">Prescription image</h2>
+  <section id="result" class="screen narrow hidden" aria-labelledby="result-h">
+    <div class="screen-head">
+      <button id="backToEdit" type="button" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Edit
+      </button>
+      <span class="step">Step 3 of 3</span>
+    </div>
+    <h1 id="result-h">Prescription image</h1>
     <p class="small muted">Check it once more. This is exactly what the patient will receive.</p>
     <div class="preview"><img id="previewImg" alt="Prescription image preview"></div>
     <div class="share-actions">
@@ -111,12 +125,12 @@
         Share (WhatsApp)
       </button>
       <button id="download" type="button">Save image</button>
-      <button id="backToEdit" type="button">Edit</button>
+      <button id="newRx" type="button">New prescription</button>
     </div>
     <p id="shareMsg" class="small muted" aria-live="polite"></p>
-    <button id="newRx" type="button" class="link">Start a new prescription</button>
   </section>
 </main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <template id="cardTpl">
   <article class="card med">
@@ -154,7 +168,7 @@
       <div class="field" data-field="instructions"><label>Other instructions</label><input type="text" name="instructions" placeholder="e.g. Once a week" autocomplete="off"></div>
     </div>
     <div class="source"></div>
-    <label class="confirm hidden"><input type="checkbox" name="confirmed"> I have checked this card. Use it as it is.</label>
+    <label class="confirm"><input type="checkbox" name="confirmed"><span class="confirm-text">I have checked this medicine</span></label>
     <button type="button" class="link remove">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
       Remove this medicine
@@ -163,6 +177,7 @@
 </template>
 
 <script src="capacitor.js"></script>  <!-- copied in by "npm run sync"; absent (harmless) in a plain browser -->
+<script src="version.js"></script>   <!-- written by the Pages deploy; absent locally -->
 <script src="parser.js"></script>
 <script src="rx-image.js"></script>
 <script src="app.js"></script>

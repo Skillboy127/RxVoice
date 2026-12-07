@@ -36,6 +36,24 @@
     setup: $('setup'), compose: $('compose'),
   };
 
+  // ---------- Screens: one at a time ----------
+  const SCREENS = ['setup', 'compose', 'review', 'result'];
+  let current = null;
+  function show(id, opts) {
+    SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    const el = $(id);
+    el.classList.remove('screen-enter'); void el.offsetWidth; el.classList.add('screen-enter');
+    current = id;
+    if (!opts || opts.top !== false) window.scrollTo(0, 0);
+  }
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+  if (window.RX_VERSION) $('appVersion').textContent = 'App version ' + window.RX_VERSION;
+
   // ---------- Doctor details (saved on this device only) ----------
   const DOC_KEY = 'rxvoice.doctor';
   const DOC_FIELDS = { name: 'dName', qual: 'dQual', reg: 'dReg', clinic: 'dClinic', addr: 'dAddr', phone: 'dPhone' };
@@ -44,14 +62,10 @@
     const d = loadDoctor() || {};
     Object.entries(DOC_FIELDS).forEach(([k, id]) => { $(id).value = d[k] || ''; });
     $('cancelSetup').classList.toggle('hidden', !editing);
-    els.setup.classList.remove('hidden');
-    ['compose', 'review', 'result'].forEach((id) => $(id).classList.add('hidden'));
-    window.scrollTo(0, 0);
+    show('setup');
   }
-  function showCompose() {
-    els.setup.classList.add('hidden');
-    els.compose.classList.remove('hidden');
-  }
+  let returnTo = 'compose';
+  function showCompose() { show(returnTo === 'setup' ? 'compose' : returnTo); }
   $('setupForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const d = {};
@@ -59,9 +73,10 @@
     try { localStorage.setItem(DOC_KEY, JSON.stringify(d)); } catch (err) { /* private mode: keep for this session */ }
     state.doctor = d;
     showCompose();
+    toast('Doctor details saved');
   });
   $('cancelSetup').addEventListener('click', showCompose);
-  $('openSetup').addEventListener('click', () => showSetup(true));
+  $('openSetup').addEventListener('click', () => { if (current !== 'setup') returnTo = current || 'compose'; showSetup(true); });
   if (loadDoctor()) showCompose(); else showSetup(false);
 
   // ---------- Dictation ----------
@@ -170,10 +185,9 @@
     els.followUp.value = parsed.followUp;
     if (state.medicines.length === 0) state.medicines.push(blankCard());
     renderCards();
-    els.result.classList.add('hidden');
-    els.review.classList.remove('hidden');
-    els.review.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    show('review');
   });
+  $('backToCompose').addEventListener('click', () => show('compose'));
 
   function blankCard() {
     return { id: 'n' + Date.now().toString(36), drug: '', strength: '', assumedStrength: '', dose: '', instructions: '', checks: [],
@@ -184,7 +198,9 @@
     state.medicines.push(blankCard());
     renderCards();
     const inputs = els.cards.querySelectorAll('input[name=drug]');
-    inputs[inputs.length - 1].focus();
+    const last = inputs[inputs.length - 1];
+    last.closest('.med').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    last.focus({ preventScroll: true });
   });
 
   // ---------- Cards ----------
@@ -196,6 +212,7 @@
     note: svg('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
     bad: svg('<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M15 9l-6 6M9 9l6 6"/>'),
     confirmed: svg('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
+    checked: svg('<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
   };
 
   function renderCards() {
@@ -220,8 +237,10 @@
       node.addEventListener('input', (e) => onCardEdit(card, node, e.target));
       node.addEventListener('change', (e) => onCardEdit(card, node, e.target));
       node.querySelector('.remove').addEventListener('click', () => {
+        const name = card.drug || 'Medicine';
         state.medicines = state.medicines.filter((m) => m !== card);
         renderCards();
+        toast(name + ' removed');
       });
       els.cards.appendChild(node);
       updateCardStatus(card, node);
@@ -271,26 +290,40 @@
       f.classList.toggle('has-error', errors.some((i) => i.field === field));
       f.classList.toggle('has-warn', issues.some((i) => i.field === field && i.level === 'warn'));
     });
-    node.querySelector('.confirm').classList.toggle('hidden', errors.length === 0);
-    if (errors.length === 0 && card.confirmed) card.confirmed = false;
+    // Every card needs the doctor's tick. On a red card the tick means "use it as it is".
+    node.querySelector('.confirm-text').textContent = errors.length ? 'I have checked this. Use it as it is.' : 'I have checked this medicine';
     const chip = node.querySelector('.chip');
     const hasNote = issues.some((i) => i.level === 'warn');
-    const status = errors.length > 0 ? (card.confirmed ? 'confirmed' : 'bad') : hasNote ? 'note' : 'ok';
-    const LABELS = { ok: 'Looks complete', note: 'Has a note', bad: 'Please check', confirmed: 'Confirmed by doctor' };
-    ['ok', 'note', 'bad', 'confirmed'].forEach((s) => node.classList.toggle('state-' + s, s === status));
+    const status = card.confirmed ? (errors.length ? 'confirmed' : 'checked') : errors.length ? 'bad' : hasNote ? 'note' : 'ok';
+    const LABELS = { ok: 'Looks complete', note: 'Has a note', bad: 'Please check', confirmed: 'Confirmed by doctor', checked: 'Checked by doctor' };
+    ['ok', 'note', 'bad', 'confirmed', 'checked'].forEach((s) => node.classList.toggle('state-' + s, s === status));
     chip.className = 'chip ' + status;
     chip.innerHTML = ICONS[status];
     chip.append(LABELS[status]);
   }
 
+  const unchecked = () => state.medicines.filter((m) => !m.confirmed);
   function updateSendState() {
-    const blocked = state.medicines.filter(P.isBlocked).length;
+    const left = unchecked().length;
     const none = state.medicines.length === 0;
-    els.send.disabled = blocked > 0 || none;
-    els.sendHint.classList.toggle('hidden', !(blocked || none));
+    const locked = none || left > 0;
+    // Not disabled: a tap on the locked button takes the doctor to the next card to tick.
+    els.send.classList.toggle('locked', locked);
+    els.send.setAttribute('aria-disabled', String(locked));
+    els.sendHint.classList.toggle('ready', !locked);
     els.sendHint.textContent = none ? 'Add at least one medicine.'
-      : blocked === 1 ? '1 card needs checking before you can create the image.'
-      : blocked + ' cards need checking before you can create the image.';
+      : left === 0 ? 'All medicines checked.'
+      : left + (left === 1 ? ' medicine' : ' medicines') + ' left to tick';
+  }
+
+  function goToFirstUnchecked() {
+    const card = unchecked()[0];
+    if (!card) return;
+    const node = els.cards.querySelector('[data-id="' + card.id + '"]');
+    if (!node) return;
+    const box = node.querySelector('.confirm');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });   // the tick box itself, clear of the bottom bar
+    box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
   }
 
   // ---------- Image ----------
@@ -301,6 +334,8 @@
   };
 
   els.send.addEventListener('click', async () => {
+    if (state.medicines.length === 0) { $('addMed').click(); return; }
+    if (els.send.classList.contains('locked')) { goToFirstUnchecked(); return; }
     if (els.send.disabled) return;
     els.send.disabled = true;
     const label = els.send.textContent;
@@ -316,16 +351,12 @@
       });
       els.preview.src = state.image.dataUrl;
       els.shareMsg.textContent = '';
-      els.review.classList.add('hidden');
-      els.compose.classList.add('hidden');
-      els.result.classList.remove('hidden');
-      window.scrollTo(0, 0);
+      show('result');
     } catch (err) {
-      els.sendHint.classList.remove('hidden');
       els.sendHint.textContent = 'Could not create the image: ' + (err && err.message || err);
     }
     els.send.textContent = label;
-    updateSendState();
+    els.send.disabled = false;
   });
 
   async function writeNative(dir) {
@@ -366,34 +397,28 @@
     if (!isNative) { download(); els.shareMsg.textContent = 'Saved to your downloads.'; return; }
     try {
       await writeNative('DOCUMENTS');
+      toast('Saved to Documents');
       els.shareMsg.textContent = 'Saved to Documents as ' + fileName() + '.';
     } catch (err) {
       els.shareMsg.textContent = 'Could not save here. Use Share and pick "Save" or Files instead.';
     }
   });
 
-  $('backToEdit').addEventListener('click', () => {
-    els.result.classList.add('hidden');
-    els.compose.classList.remove('hidden');
-    els.review.classList.remove('hidden');
-    els.review.scrollIntoView({ block: 'start' });
-  });
+  $('backToEdit').addEventListener('click', () => show('review'));
 
   $('newRx').addEventListener('click', () => {
     state.medicines = []; state.image = null;
     ['pname', 'page'].forEach((id) => { $(id).value = ''; });
     els.text.value = ''; els.notes.value = ''; els.followUp.value = '';
-    els.result.classList.add('hidden');
-    els.review.classList.add('hidden');
-    els.compose.classList.remove('hidden');
-    window.scrollTo(0, 0);
+    show('compose');
   });
 
   // Android back button: from the image go back to editing instead of closing the app.
   const App = plugin('App');
   if (App && App.addListener) App.addListener('backButton', () => {
-    if (!els.result.classList.contains('hidden')) $('backToEdit').click();
-    else if (!els.setup.classList.contains('hidden') && loadDoctor()) showCompose();
+    if (current === 'result') show('review');
+    else if (current === 'review') show('compose');
+    else if (current === 'setup' && loadDoctor()) showCompose();
     else App.exitApp();
   });
 })();

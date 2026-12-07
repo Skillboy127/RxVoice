@@ -5,7 +5,8 @@ name: Build MVP APK
 on:
   push:
     branches: [mvp-image-share]
-    paths: ['mvp/**', '.github/workflows/mvp-apk.yml']
+    # Screen-only changes (mvp/www) reach the phone through GitHub Pages, so they don't need a new APK.
+    paths: ['mvp/**', '!mvp/www/**', '!mvp/README.md', '.github/workflows/mvp-apk.yml']
   workflow_dispatch:
 
 permissions:

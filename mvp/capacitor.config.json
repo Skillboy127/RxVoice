@@ -1,5 +1,9 @@
 {
   "appId": "com.skillboy127.rxvoice",
   "appName": "Rx Voice",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://skillboy127.github.io/RxVoice/",
+    "errorPath": "offline.html"
+  }
 }

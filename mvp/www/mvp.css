@@ -20,3 +20,60 @@ body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-ins
 @media (max-width: 600px) {
   .med .row > [data-field=drug], .med .row > [data-field=instructions] { flex-basis: 100%; }
 }
+
+/* ---------- Feel: one screen at a time, quick feedback ---------- */
+html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+.screen-enter { animation: screenIn .2s ease-out; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+button { transition: background-color .15s, border-color .15s, color .15s, transform .08s; }
+button:active:not(:disabled) { transform: scale(.98); }
+.toggle { transition: background-color .15s, border-color .15s, color .15s; }
+.toggle:active { transform: scale(.97); }
+.step { margin: 0 0 4px; font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+.screen-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 12px; }
+.screen-head .step { margin: 0; }
+.back-btn { min-height: 44px; padding: 0 14px 0 8px; gap: 4px; border-color: var(--line); color: var(--ink); font-size: 1rem; }
+#review h1, #result h1 { margin-bottom: 6px; }
+#review { padding-bottom: 8px; }
+
+/* Tick box on every medicine */
+.med .confirm {
+  min-height: 56px; padding: 10px 14px; border-radius: var(--radius-sm);
+  border: 2px dashed var(--control); background: var(--bg); font-size: 1rem;
+  transition: background-color .15s, border-color .15s;
+}
+.med .confirm input { width: 26px; height: 26px; }
+.med .confirm:has(input:checked) { border-style: solid; border-color: var(--ok-line); background: var(--ok-bg); color: var(--ok); }
+.med.state-bad .confirm:not(:has(input:checked)) { border-color: var(--bad-line); }
+.chip.checked { color: var(--ok); background: var(--ok-bg); }
+.med.state-checked { border: 2px solid var(--ok-line); }
+.med.state-confirmed { border: 2px solid var(--warn-line); }
+.med { transition: border-color .2s, box-shadow .2s; }
+.nudge { animation: nudge .9s ease-out 1; }
+@keyframes nudge {
+  0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, .55); }
+  70% { box-shadow: 0 0 0 12px rgba(15, 118, 110, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+}
+
+/* Bottom bar */
+.send-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+.send-hint { margin: 0; font-size: .95rem; font-weight: 600; color: var(--bad); text-align: center; }
+.send-hint.ready { color: var(--ok); }
+.send-bar button.big { width: 100%; margin: 0; }
+button.primary.locked, button.primary.locked:hover { background: #E3E8E8; border-color: #E3E8E8; color: #4F5E5D; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; top: calc(80px + env(safe-area-inset-top, 0px)); z-index: 10;
+  transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: #FFFFFF; padding: 12px 18px; border-radius: 999px;
+  font-size: .95rem; font-weight: 600; max-width: calc(100% - 32px); text-align: center;
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter, .nudge { animation: none; }
+  .toast, button, .toggle, .med { transition: none; }
+}
+#result { border: 0; }
