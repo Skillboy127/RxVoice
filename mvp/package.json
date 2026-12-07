@@ -1,0 +1,22 @@
+{
+  "name": "rx-voice-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rx Voice MVP: dictate a prescription, check it, share it as an image (Android app).",
+  "scripts": {
+    "test": "node test/parser.test.js",
+    "copy-runtime": "node -e \"require('fs').copyFileSync('node_modules/@capacitor/core/dist/capacitor.js','www/capacitor.js')\"",
+    "sync": "npm run copy-runtime && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.0",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  }
+}

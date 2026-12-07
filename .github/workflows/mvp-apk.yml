@@ -1,0 +1,65 @@
+# Builds the Rx Voice MVP Android app (mvp/) and publishes the APK as a GitHub release.
+# The original web app in the repo root is not touched by this workflow.
+name: Build MVP APK
+
+on:
+  push:
+    branches: [mvp-image-share]
+    paths: ['mvp/**', '.github/workflows/mvp-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mvp
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Install
+        run: npm ci
+
+      - name: Parser tests
+        run: npm test
+
+      - name: Copy the web app into the Android project
+        run: npm run sync
+
+      - name: Build debug APK
+        working-directory: mvp/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../rx-voice-mvp.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rx-voice-mvp-apk
+          path: mvp/rx-voice-mvp.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: mvp-build-${{ github.run_number }}
+          name: Rx Voice MVP (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          files: mvp/rx-voice-mvp.apk
+          body: |
+            Test build of the Rx Voice MVP (dictate → check → share as image). English only.
+            Install: open this page on the Android phone, tap **rx-voice-mvp.apk**, then allow "Install unknown apps" for your browser when asked.
+            This is a debug build for testing, not a Play Store release.

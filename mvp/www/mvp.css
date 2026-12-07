@@ -1,0 +1,22 @@
+/* MVP additions on top of styles.css (Direction A). */
+.topbar { padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); }
+.icon-btn {
+  margin-left: auto; width: 48px; height: 48px; min-height: 48px; padding: 0;
+  border-radius: 50%; border: 1.5px solid var(--line); color: var(--ink); background: #FFFFFF;
+}
+.icon-btn:hover { background: var(--brand-tint); }
+body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); }
+
+.preview {
+  background: #E9EEEE; border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 12px; margin: 12px 0 16px; text-align: center;
+}
+.preview img { display: block; width: 100%; max-width: 540px; margin: 0 auto; border-radius: 8px; box-shadow: 0 2px 10px rgba(16, 40, 38, .12); background: #FFFFFF; }
+.share-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.share-actions button.big { flex: 1 1 100%; }
+.share-actions button:not(.big) { flex: 1 1 140px; }
+#newRx { margin-top: 8px; }
+.med .row > [data-field=instructions] { flex-grow: 2; }
+@media (max-width: 600px) {
+  .med .row > [data-field=drug], .med .row > [data-field=instructions] { flex-basis: 100%; }
+}
