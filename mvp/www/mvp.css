@@ -77,3 +77,5 @@ button.primary.locked, button.primary.locked:hover { background: #E3E8E8; border
   .toast, button, .toggle, .med { transition: none; }
 }
 #result { border: 0; }
+
+.logo-img { display: block; width: 40px; height: 40px; border-radius: 10px; }
