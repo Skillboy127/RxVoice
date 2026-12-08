@@ -34,6 +34,19 @@
     { name: 'Norfloxacin', aliases: ['norfloxacin'], maxMg: 400 },
     { name: 'Nitrofurantoin', aliases: ['nitrofurantoin'], maxMg: 100 },
     { name: 'Fluconazole', aliases: ['fluconazole'], maxMg: 400 },
+    { name: 'Moxifloxacin', aliases: ['moxifloxacin', 'moxicip', 'vigamox'], maxMg: 400 },
+    { name: 'Tobramycin', aliases: ['tobramycin', 'tobrex'], maxMg: null },
+    { name: 'Carboxymethylcellulose', aliases: ['carboxymethylcellulose', 'carboxymethyl cellulose', 'refresh tears'], maxMg: null, needsStrength: false },
+    { name: 'Ceftriaxone', aliases: ['ceftriaxone', 'monocef'], maxMg: 2000 },
+    { name: 'Mupirocin', aliases: ['mupirocin', 't-bact', 't bact'], maxMg: null, needsStrength: false },
+    { name: 'Fusidic acid', aliases: ['fusidic acid', 'fucidin'], maxMg: null, needsStrength: false },
+    { name: 'Clotrimazole', aliases: ['clotrimazole', 'candid'], maxMg: null, needsStrength: false },
+    { name: 'Ketoconazole', aliases: ['ketoconazole'], maxMg: null, needsStrength: false },
+    { name: 'Luliconazole', aliases: ['luliconazole', 'lulifin'], maxMg: null, needsStrength: false },
+    { name: 'Terbinafine', aliases: ['terbinafine'], maxMg: 250 },
+    { name: 'Silver sulfadiazine', aliases: ['silver sulfadiazine', 'silver sulphadiazine', 'silverex'], maxMg: null, needsStrength: false },
+    { name: 'Povidone iodine', aliases: ['povidone iodine', 'betadine'], maxMg: null, needsStrength: false },
+    { name: 'Calamine', aliases: ['calamine'], maxMg: null, needsStrength: false },
     { name: 'Itraconazole', aliases: ['itraconazole'], maxMg: 200 },
     { name: 'Amoxicillin + Clavulanate', aliases: ['amoxicillin clavulanate', 'amoxicillin and clavulanate', 'amoxicillin clavulanic acid', 'amoxyclav', 'co-amoxiclav', 'augmentin', 'moxclav', 'clavam'], maxMg: 1000 },
     { name: 'Amoxicillin', aliases: ['amoxicillin', 'amoxycillin', 'amoxil'], maxMg: 1000 },
@@ -106,6 +119,10 @@
   const ALIAS_RES = ALIASES.map((a) => ({ ...a, re: new RegExp('(?<![a-z0-9])' + escapeRe(a.alias) + '(?![a-z0-9])', 'g') }));
 
   const FORM = '(?:tablets?|tabs?|capsules?|caps?|syrup|syp|syr|injection|inj|drops?|ointment|cream|gel|sachet)';
+  // Forms written after the name ("Moxifloxacin eye drops", "Mupirocin ointment").
+  const AFTER_FORM = '(?:(?:eye|ear|nasal|nose)\\s+)?(?:drops?|ointment|cream|gel|lotion|spray|syrup|suspension|inhaler|soap|shampoo|powder|mouthwash|paint)';
+  // Prescribed by amount or applied: a strength is not expected.
+  const NO_STRENGTH_FORM = /\b(ointment|cream|gel|lotion|spray|soap|shampoo|powder|mouthwash|paint|eye drops?|ear drops?|nasal drops?|inhaler|sachets?)\b|\bapply\b/;
   const UNIT = '(?:milligrams?|milligram|mgs|mg|micrograms?|mcg|µg|ug|millilit(?:re|er)s?|ml|grams?|gm|g|international units?|iu|units?)';
   /** Spoken or long unit names -> the short form printed on the prescription. */
   function canonUnit(u) {
@@ -122,7 +139,8 @@
     'shaam raat khane khana khaane one two three four five tablet tablets tab capsule syrup is it this that to in at ' +
     'mein me please only sos if when same vitamin plus drink water milk about around upto total max maximum ' +
     'od bd bid tds tid qid qds hs pc ac stat prn hourly hours hrs puff puffs drop drops ml mg x per by both all ' +
-    'single dose syrup review check').split(' '));
+    'single dose syrup review check apply on wound affected area skin eye eyes ear nose local locally ' +
+    'drink plenty glass litre liter warm cold rest avoid').split(' '));
   // Words after a brand that mean a different product (combination or special release).
   const VARIANT = /^\s+(p|sp|lc|d|ds|dsr|mr|xl|sr|er|cr|plus|forte|duo|kid|kids|junior|m|h|am|ls|cv|o|oz|t)(?![a-z0-9])/;
 
@@ -158,9 +176,19 @@
   }
 
   /** Lower-case and turn number words into digits: "five hundred mg" -> "500 mg", "teen din" -> "3 din". */
+  const PAT_TOKEN = '(zero|one|two|half|0|1|2|½)';
+  const PAT_SPOKEN = new RegExp('(?<![\\d.])\\b' + PAT_TOKEN + '(?:\\s*-\\s*|\\s+(?:dash\\s+)?)' + PAT_TOKEN +
+    '(?:\\s*-\\s*|\\s+(?:dash\\s+)?)' + PAT_TOKEN + '\\b(?![\\d.]|\\s*(?:days?|weeks?|months?|mg|ml|tab))', 'g');
+  const PAT_VAL = { zero: '0', one: '1', two: '2', half: '½', 0: '0', 1: '1', 2: '2', '½': '½' };
   function normalize(text) {
     return String(text || '').toLowerCase()
+      // "1 0 1", "one zero one", "one dash zero dash one" -> "1-0-1" (speech-to-text drops the dashes)
+      .replace(PAT_SPOKEN, (m, a, b, c) => PAT_VAL[a] + '-' + PAT_VAL[b] + '-' + PAT_VAL[c])
       .replace(EN_SEQ_RE, (m) => String(wordsToNumber(m)))
+      .replace(/\b(\d+) point (\d+)\b/g, '$1.$2')                       // "two point five" = 2.5
+      // "500 mg 101": speech wrote 1-0-1 as one number. Only right after a strength or form.
+      .replace(/\b(mg|mcg|ml|iu|tablets?|tabs?|capsules?|caps?)\s+([012])([012])([012])\b(?!\s*(?:mg|mcg|ml|iu|days?|weeks?|months?|times?))/g,
+        (m, u, a, b, c) => (a + b + c === '000' ? m : u + ' ' + a + '-' + b + '-' + c))
       .replace(HI_RE, (m) => String(HI_NUM[m]))
       .replace(/\b(\d+)\s?k\b/g, (m, n) => String(parseInt(n, 10) * 1000))     // "60k" = 60000
       .replace(/\s+/g, ' ').trim();
@@ -248,6 +276,8 @@
     };
     addUnknown(new RegExp('(?<![a-z])' + FORM + '\\s+([a-z][a-z0-9-]{2,})', 'g'), true);
     addUnknown(new RegExp('(?<![a-z])([a-z][a-z-]{2,})\\s+\\d+(?:\\.\\d+)?\\s*' + UNIT + '(?![a-z])', 'g'), false);
+    addUnknown(new RegExp('(?<![a-z])([a-z][a-z-]{2,})\\s+' + AFTER_FORM + '(?![a-z])', 'g'), false);
+    addUnknown(/\bapply\s+([a-z][a-z-]{2,})/g, true);
     // Pull a preceding "tab"/"syrup" into the mention so splitting keeps it with its drug.
     out.forEach((o) => {
       const before = lower.slice(0, o.start);
@@ -269,7 +299,7 @@
 
   // ---------- Attribute extraction ----------
   const RX = {
-    pattern: /\b([01])\s*-\s*([01])\s*-\s*([01])\b/,
+    pattern: /(?<![\d.])([012½])\s*-\s*([012½])\s*-\s*([012½])(?![\d.])/,
     morning: /\b(morning|mornings|subah|subha|breakfast|nashta|nashte)\b/,
     afternoon: /\b(afternoon|noon|lunch|dopahar|dopehar|dopaher)\b/,
     night: /\b(night|nights|bedtime|bed time|sleeping|raat|rat ko|evening|shaam|sham|dinner|hs)\b/,
@@ -303,6 +333,7 @@
 
   function extractDays(s) {
     let m;
+    if (/\b\d+ ?(?:to|or|-) ?\d+ ?(?:days?|din|weeks?|months?)\b/.test(s)) return null;   // a range: the doctor picks
     if ((m = s.match(/\b(\d+) ?(?:days?|din|dino|dinon)\b/))) return parseInt(m[1], 10);
     if ((m = s.match(/\b(\d+) ?\/ ?7\b/))) return parseInt(m[1], 10);          // "5/7" = 5 days
     if ((m = s.match(/\b(\d+) ?\/ ?52\b/))) return parseInt(m[1], 10) * 7;     // "2/52" = 2 weeks
@@ -338,10 +369,12 @@
     let freqCount = instructions && !lm ? null : extractCount(s);
     const pm = s.match(RX.pattern);
     let explicit = false;
+    let patternAmounts = null;
     if (pm) {
-      slots.morning = pm[1] === '1'; slots.afternoon = pm[2] === '1'; slots.night = pm[3] === '1';
+      slots.morning = pm[1] !== '0'; slots.afternoon = pm[2] !== '0'; slots.night = pm[3] !== '0';
       explicit = true;
-      if (freqCount == null) freqCount = +pm[1] + +pm[2] + +pm[3];
+      patternAmounts = [pm[1], pm[2], pm[3]].filter((v) => v !== '0');
+      if (freqCount == null) freqCount = patternAmounts.length;
     } else {
       slots.morning = RX.morning.test(s); slots.afternoon = RX.afternoon.test(s); slots.night = RX.night.test(s);
       explicit = slots.morning || slots.afternoon || slots.night;
@@ -355,12 +388,20 @@
     }
     return {
       timesPerDay: slots,
+      patternAmounts,
       freqCount,
       asNeeded,
       instructions,
       foodRelation: extractFood(s),
       days: instructions === 'Single dose' && extractDays(s) == null ? 1 : extractDays(s),
     };
+  }
+
+  /** A strength, a tablet count, a 1-0-1 pattern, or a frequency with a duration: this is a medicine line. */
+  function looksLikeDosing(s) {
+    if (new RegExp('\\d+(?:\\.\\d+)?\\s*(?:milligrams?|mgs|mg|micrograms?|mcg|iu)(?![a-z])').test(s)) return true;
+    if (new RegExp('(?:^|\\s)' + FORM + '(?![a-z])').test(s) || RX.pattern.test(s)) return true;
+    return extractCount(s) != null && extractDays(s) != null && !/\b(drink|water|walk|exercise|rest|steam|gargle|eat)\b/.test(s);
   }
 
   const hasAttributes = (a) => a.freqCount != null || a.days != null || a.foodRelation !== '' ||
@@ -399,7 +440,7 @@
     if (!sm && mention) {
       // A bare number right after the drug ("Dolo 650", "Pan 40").
       const after = normalize(lower.slice(mention.end));
-      const bm = after.match(/^\s*(\d+(?:\.\d+)?)(?!\s*(?:-\s*\d|\/|days?|din|times?|baar|bar|weeks?|hours?|hrs?|hourly|tablets?|tabs?|capsules?|caps?|puffs?|drops?))/);
+      const bm = after.match(/^\s*(\d+(?:\.\d+)?)(?!\s*(?:-\s*\d|\/|days?|din|times?|baar|bar|weeks?|hours?|hrs?|hourly|tablets?|tabs?|capsules?|caps?|puffs?|drops?|sachets?|ml|teaspoons?|tsp|spoons?|litres?|liters?))/);
       // "Montair LC one at night": a small number followed by a time word is how many, not a strength.
       const spokenCount = /^\s*(one|two|half|ek|do)\b/.test(lower.slice(mention.end)) || (mention.drug && mention.drug.needsStrength === false);
       const isCount = bm && spokenCount && parseFloat(bm[1]) <= 4 && new RegExp('^\\s*' + bm[1].replace('.', '\\.') +
@@ -419,9 +460,28 @@
     const checks = [];
     const masses = s.match(new RegExp('\\d+(?:\\.\\d+)?\\s*(?:milligrams?|mgs|mg|micrograms?|mcg|grams?|gm|g|iu)(?![a-z])', 'g')) || [];
     const durations = s.match(/\b\d+ ?(?:days?|din|weeks?|hafta|months?|mahina)\b|\b\d+ ?\/ ?(?:7|52)\b/g) || [];
-    if (new Set(masses.map((x) => x.replace(/\s/g, ''))).size > 1 || new Set(durations).size > 1 || /\bthen\b/.test(s) && (masses.length > 1 || durations.length > 1)) {
+    const range = s.match(/\b\d+ ?(?:to|or|-) ?\d+ ?(?:days?|din|weeks?|months?)\b/);
+    if (range) checks.push('A range was said ("' + range[0] + '"). Type the exact number of days');
+    else if (new Set(masses.map((x) => x.replace(/\s/g, ''))).size > 1 || new Set(durations).size > 1 || /\bthen\b/.test(s) && (masses.length > 1 || durations.length > 1)) {
       checks.push('This line has more than one dose or duration. Split it into separate medicines');
     }
+    // "1 tablet in the morning and 2 at night", "1-0-2": different amounts can't be one Dose.
+    let doseOut = dose;
+    const timed = [...s.matchAll(/(?:^|\s)(\d+(?:\.\d+)?|half|½)\s+(?:tablets?|tabs?|capsules?|caps?|puffs?|drops?|ml\s+)?\s*(?:in the|at|before|after|every)\s+(?:morning|afternoon|noon|night|bedtime|breakfast|lunch|dinner|evening)\b/g)]
+      .map((m) => (m[1] === 'half' ? '½' : m[1]));
+    const amounts = (attrs.patternAmounts || []).concat(timed);
+    if (new Set(amounts).size > 1) {
+      checks.push('Different amounts at different times. Put them in "Other instructions", e.g. "1 in the morning, 2 at night"');
+      doseOut = '';
+    } else if (!dose && attrs.patternAmounts && attrs.patternAmounts.length && attrs.patternAmounts[0] !== '1') {
+      const a = attrs.patternAmounts[0];
+      const form = /\b(cap|caps|capsule|capsules)\b/.test(lower) ? 'capsule' : 'tablet';
+      doseOut = a + ' ' + form + (a === '2' ? 's' : '');                // "2-0-2" -> 2 tablets, "½-0-½" -> ½ tablet
+    }
+    const noStrengthForm = NO_STRENGTH_FORM.test(s);
+    let instructions = attrs.instructions;
+    const ap = s.match(/\bapply\b(?:[^,.]*?\b(?:on|to|over)\s+(?:the\s+)?((?:affected (?:area|part)|wound|rash|skin|face|lesions?|scalp|eyes?|ears?)[a-z ]{0,20}?))?(?=\s+(?:once|twice|thrice|\d|daily|every|for|at|in|morning|night|after|before)\b|$|,)/);
+    if (ap) instructions = (instructions ? instructions + '; ' : '') + (ap[1] ? 'Apply on the ' + ap[1].trim() : 'Apply');
     let drug = '', variant = '';
     if (mention && mention.drug) {
       const vm = lower.slice(mention.end).match(VARIANT);
@@ -434,8 +494,9 @@
       drug,
       strength,
       assumedStrength,
-      dose,
-      instructions: attrs.instructions,
+      dose: doseOut,
+      instructions,
+      noStrengthForm,
       checks,
       timesPerDay: attrs.timesPerDay,
       freqCount: attrs.freqCount,
@@ -466,10 +527,23 @@
     return t.length < 8 || t.split(/\s+/).length < 2;
   }
 
+  /** Speech-to-text sometimes splits a drug name: "Para cetamol", "Azi thromycin". Join it back. */
+  const ALIAS_SET = new Set(ALIASES.map((a) => a.alias));
+  function joinSplitNames(text) {
+    return text.replace(/\b([A-Za-z]{2,})\s+([A-Za-z]{2,})\b/g, (m, a, b) => {
+      const joined = (a + b).toLowerCase();
+      if (ALIAS_SET.has(a.toLowerCase()) || ALIAS_SET.has(b.toLowerCase()) || STOP.has(a.toLowerCase()) || STOP.has(b.toLowerCase())) return m;
+      if (joined.length >= 6 && ALIAS_SET.has(joined)) return a + b.toLowerCase();
+      if (joined.length >= 8 && ALIASES.some(({ alias }) => alias.length >= 8 && !alias.includes(' ') && levenshtein(joined, alias) <= 1)) return a + b.toLowerCase();
+      return m;
+    });
+  }
+
   /** Main entry: dictated text -> { medicines, notes, followUp, tooShort }. */
   function parse(text) {
     const result = { medicines: [], notes: '', followUp: '', tooShort: isTooShort(text) };
     if (result.tooShort) return result;
+    text = joinSplitNames(String(text));
     const notes = [], follow = [];
     let lastWasMedicine = false;
 
@@ -481,7 +555,11 @@
         const last = result.medicines[result.medicines.length - 1];
         if (RX.followUp.test(s)) follow.push(sentence);
         else if (lastWasMedicine && last && RX.continuation.test(s) && hasAttributes(extractAttributes(s))) mergeInto(last, sentence);
-        else { notes.push(sentence); lastWasMedicine = false; }
+        else if (looksLikeDosing(s)) {
+          // Sounds like a medicine but no name was recognised: make a card so it can't be lost in the notes.
+          result.medicines.push(makeCard(sentence, null));
+          lastWasMedicine = true;
+        } else { notes.push(sentence); lastWasMedicine = false; }
         return;
       }
       // No punctuation (speech-to-text): "... for 5 days review after 5 days". Cut the follow-up off the medicine.
@@ -533,7 +611,7 @@
     const strengthText = String(card.strength || '').trim();
     const st = parseStrength(strengthText);
     // Inhalers, drops and sachets are usually prescribed by puffs/drops/sachets, not by strength.
-    const countedForm = /\b(puffs?|drops?|sachets?)\b/.test(String(card.dose || ''));
+    const countedForm = /\b(puffs?|drops?|sachets?)\b/.test(String(card.dose || '')) || !!card.noStrengthForm;
     if (!strengthText) {
       if ((!drug || drug.needsStrength !== false) && !countedForm) err('strength', 'Strength missing');
     } else if (!st) err('strength', 'Strength not understood. Use a form like "500 mg"');
@@ -561,8 +639,8 @@
     else if (!/^\d+$/.test(daysText) || +daysText < 1) err('days', 'Days must be a whole number');
     else if (+daysText > 365) err('days', 'Unusual duration: ' + daysText + ' days');
 
-    (card.checks || []).forEach((msg) => err(/dose or duration/.test(msg) ? 'days' : 'drug', msg));
-    if (!card.foodRelation) warn('foodRelation', 'Food timing not stated');
+    (card.checks || []).forEach((msg) => err(/dose or duration|range/.test(msg) ? 'days' : /amounts/.test(msg) ? 'dose' : 'drug', msg));
+    if (!card.foodRelation && !card.noStrengthForm) warn('foodRelation', 'Food timing not stated');   // not for drops, creams, inhalers
     return issues;
   }
 

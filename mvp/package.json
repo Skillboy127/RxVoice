@@ -4,7 +4,7 @@
   "private": true,
   "description": "Rx Voice MVP: dictate a prescription, check it, share it as an image (Android app).",
   "scripts": {
-    "test": "node test/parser.test.js",
+    "test": "node test/parser.test.js && node test/corpus.test.js",
     "copy-runtime": "node -e \"require('fs').copyFileSync('node_modules/@capacitor/core/dist/capacitor.js','www/capacitor.js')\"",
     "sync": "npm run copy-runtime && cap sync android"
   },
