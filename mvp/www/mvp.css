@@ -95,3 +95,8 @@ button.primary.locked, button.primary.locked:hover { background: #E3E8E8; border
 #result { border: 0; }
 
 .logo-img { display: block; width: 40px; height: 40px; border-radius: 11px; box-shadow: 0 1px 3px rgba(16, 40, 38, .10); }
+
+/* Mic button: never squeezed by the text beside it, always a circle */
+.mic { flex: 0 0 auto; width: 72px; height: 72px; min-width: 72px; min-height: 72px; aspect-ratio: 1 / 1; border-radius: 50%; }
+.mic-row { align-items: center; }
+#micStatus { flex: 1 1 0; }
