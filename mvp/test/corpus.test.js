@@ -130,6 +130,14 @@ const CASES = [
   { t: 'Tab Prednisolone 10 mg 2-0-2 after food for 5 days', n: 1, m: [{ dose: '2 tablets', slots: 'M-N', ok: true }] },
   { t: 'Use Moxifloxacin eye drops in both eyes 4 times a day for 7 days', n: 1, m: [{ errs: ['timesPerDay'] }] },
   { t: 'Apply Diclofenac gel on the affected area three times a day for 5 days', n: 1, m: [{ instr: 'Apply on the affected area', slots: 'MAN', ok: true }] },
+  // Advice straight after the last medicine, no full stop (speech-to-text)
+  { t: 'Paracetamol 650 mg twice a day after food for 5 days amoxicillin 500 mg three times a day for 5 days cetirizine 10 mg at night for 5 days drink plenty of water review after 5 days', n: 3,
+    m: [{ slots: 'M-N' }, { slots: 'MAN' }, { slots: '--N', days: 5 }], notes: /drink plenty of water/i, follow: /review after 5 days/i },
+  { t: 'Paracetamol 650 mg twice a day after food for 5 days, cetirizine 10 mg at night for 5 days, drink plenty of water, avoid cold drinks, review after 5 days', n: 2,
+    m: [{ slots: 'M-N' }, { slots: '--N' }], notes: /plenty of water.*cold drinks/i, follow: /review/i },
+  { t: 'Cetirizine 10 mg at night for 5 days take rest and avoid dust', n: 1, m: [{ slots: '--N', days: 5 }], notes: /take rest and avoid dust/i },
+  { t: 'ORS one sachet in one litre of water and drink after every loose motion', n: 1, m: [{ sos: true }] },   // "drink" here is part of the dosing
+  { t: 'Nitrofurantoin 100 mg twice a day after food with plenty of water for 5 days', n: 1, m: [{ slots: 'M-N', days: 5 }] },
   { t: 'Xylotrim 20 mg twice daily for 5 days', n: 1, m: [{ errs: ['drug'], slots: 'M-N' }] },
   { t: 'One tablet twice a day for 5 days after food', n: 1, m: [{ errs: ['drug'] }] },          // no name heard: a card, not a note
   { t: 'Amoxicillin 500 mg thrice daily for 5 days. Paracetamol 650 mg SOS. Cetirizine 10 mg at night for 3 days. Gargle with warm salt water. Review after 5 days.', n: 3,

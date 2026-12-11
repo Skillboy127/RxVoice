@@ -539,6 +539,22 @@
     });
   }
 
+  // Words that start general advice rather than a medicine instruction.
+  const ADVICE_START = /(?:^|[\s,;])(drink|avoid|take rest|take proper rest|rest|gargles?|steam|eat|do not|don't|dont|sleep|walk|exercise|keep|no (?:cold|oily|spicy|fried|outside)|stay|apply ice|use (?:warm|cold))\b/i;
+  const DOSING_WORDS = /\b(\d+ ?(?:times?|days?|weeks?|months?|mg|mcg|ml|iu)|once|twice|thrice|daily|morning|afternoon|night|bedtime|sos|when needed|if needed|before food|after food|every|od|bd|tds|hs)\b/;
+  /** Cut advice off the end of a medicine line, but only if the line is complete without it. */
+  function splitAdvice(segment, nameEnd) {
+    const rest = segment.slice(nameEnd);
+    const m = rest.match(ADVICE_START);
+    if (!m) return null;
+    const cut = nameEnd + m.index + m[0].search(/[a-z]/i);
+    const head = segment.slice(0, cut).replace(/[\s,;]*(?:and)?[\s,;]*$/i, '');
+    const tail = segment.slice(cut).trim();
+    if (!hasAttributes(extractAttributes(normalize(head)))) return null;      // the medicine needs the rest
+    if (DOSING_WORDS.test(normalize(tail))) return null;                        // the tail still says how to take it
+    return { head, tail: tail.charAt(0).toUpperCase() + tail.slice(1) };
+  }
+
   /** Main entry: dictated text -> { medicines, notes, followUp, tooShort }. */
   function parse(text) {
     const result = { medicines: [], notes: '', followUp: '', tooShort: isTooShort(text) };
@@ -573,8 +589,11 @@
         const raw = body.slice(start, end);
         // Drop a leading "Rx:" / "1)" and a trailing "2)" of a numbered list, keeping offsets right.
         const pre = raw.match(/^\s*(?:rx\s*:?\s*)?(?:\d+\s*[).]\s*)?/i)[0].length;
-        const segment = raw.slice(pre).replace(/\s*(?:\d+\s*[).]|,|and|then|aur|plus)\s*$/i, '');
+        let segment = raw.slice(pre).replace(/\s*(?:\d+\s*[).]|,|and|then|aur|plus)\s*$/i, '');
         const shift = start + pre;
+        // "... at night for 5 days drink plenty of water": advice after a complete medicine line goes to Notes.
+        const adv = splitAdvice(segment, m.end - shift);
+        if (adv) { segment = adv.head; notes.push(adv.tail); }
         result.medicines.push(makeCard(segment, { ...m, start: m.start - shift, end: m.end - shift }));
       });
       // "Ibuprofen 400 and paracetamol 500, both twice a day for 3 days": share the "both" clause.
