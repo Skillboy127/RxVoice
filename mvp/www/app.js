@@ -39,13 +39,22 @@
   // ---------- Screens: one at a time ----------
   const SCREENS = ['setup', 'compose', 'review', 'result'];
   let current = null;
+  // Forward screens slide in from the right, going back slides in from the left.
+  const ORDER = { setup: 0, compose: 1, review: 2, result: 3 };
   function show(id, opts) {
+    const back = current != null && ORDER[id] < ORDER[current];
     SCREENS.forEach((s) => $(s).classList.toggle('hidden', s !== id));
     const el = $(id);
-    el.classList.remove('screen-enter'); void el.offsetWidth; el.classList.add('screen-enter');
+    el.classList.remove('screen-fwd', 'screen-back'); void el.offsetWidth;
+    el.classList.add(back ? 'screen-back' : 'screen-fwd');
     current = id;
-    if (!opts || opts.top !== false) window.scrollTo(0, 0);
+    if (!opts || opts.top !== false) window.scrollTo({ top: 0, behavior: 'instant' });
+    onScroll();
   }
+  // The header melts into the page; a soft shadow appears only once the page scrolls under it.
+  const topbar = document.querySelector('.topbar');
+  function onScroll() { topbar.classList.toggle('scrolled', window.scrollY > 4); }
+  window.addEventListener('scroll', onScroll, { passive: true });
   let toastTimer = null;
   function toast(msg) {
     const t = $('toast');
