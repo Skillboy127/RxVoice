@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F766E">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Rx Voice</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="mvp.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <img class="logo-img" src="icon.svg" width="40" height="40" alt="">
+    <span class="brand">Rx Voice</span>
+    <button id="openSetup" type="button" class="icon-btn" aria-label="Doctor details" title="Doctor details">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Doctor details: asked once, kept on this phone -->
+  <section id="setup" class="screen narrow hidden" aria-labelledby="setup-h">
+    <h1 id="setup-h">Doctor details</h1>
+    <p class="lead">These go at the top of every prescription image. They are saved only on this phone.</p>
+    <form id="setupForm" class="card" autocomplete="off">
+      <div class="field"><label for="dName">Doctor's name</label><input id="dName" type="text" placeholder="e.g. Dr. A. Sharma" required></div>
+      <div class="field"><label for="dQual">Qualification</label><input id="dQual" type="text" placeholder="e.g. MBBS, MD"></div>
+      <div class="field"><label for="dReg">Registration number</label><input id="dReg" type="text" placeholder="e.g. KMC 12345"></div>
+      <div class="field"><label for="dClinic">Clinic name</label><input id="dClinic" type="text" placeholder="e.g. Sharma Clinic"></div>
+      <div class="field"><label for="dAddr">Clinic address</label><input id="dAddr" type="text" placeholder="e.g. MG Road, Pune"></div>
+      <div class="field"><label for="dPhone">Clinic phone</label><input id="dPhone" type="tel" placeholder="e.g. 020 1234 5678"></div>
+      <div class="dict-actions">
+        <button id="cancelSetup" type="button" class="hidden">Cancel</button>
+        <button type="submit" class="primary big">Save details</button>
+      </div>
+    </form>
+    <p id="appVersion" class="small muted" style="text-align:center"></p>
+  </section>
+
+  <div id="compose" class="screen narrow hidden">
+    <p class="step">Step 1 of 3</p>
+    <h1>New prescription</h1>
+    <p class="lead">Dictate, check every card, then share the prescription as an image on WhatsApp.</p>
+
+    <section class="card" aria-labelledby="patient-h">
+      <h2 id="patient-h">Patient</h2>
+      <div class="row">
+        <div class="field" style="flex:3 1 200px"><label for="pname">Patient name</label><input id="pname" type="text" autocomplete="off" placeholder="e.g. Asha Rao"></div>
+        <div class="field" style="flex:1 1 90px"><label for="page">Age</label><input id="page" type="text" inputmode="numeric" autocomplete="off" placeholder="e.g. 34"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="dict-h">
+      <h2 id="dict-h" class="sr-only">Dictation</h2>
+      <div class="dict-box">
+        <label for="dictation" class="sr-only">Speak, type, or use the mic button.</label>
+        <textarea id="dictation" placeholder="Tap the mic and speak, or type. You can also use your keyboard's mic."></textarea>
+        <div class="mic-row">
+          <div id="micStatus" class="muted small">Tap the mic to dictate (English, India).</div>
+          <button id="mic" class="mic" type="button" aria-label="Start recording" title="Start recording">
+            <svg class="ico-mic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg>
+            <svg class="ico-stop" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="live" class="live hidden" aria-live="polite"></div>
+      <div id="unsupported" class="alert warn hidden">The mic button isn't available here. Use your keyboard's mic or type.</div>
+      <div id="hearError" class="alert bad hidden" role="alert">
+        <span style="flex-basis:100%">That's too short to read as a prescription. Try again.</span>
+        <button id="rerecord" type="button" class="primary">Re-record</button>
+      </div>
+      <div class="dict-actions">
+        <button id="sample" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg>
+          <span id="sampleLabel">Load sample prescription</span>
+        </button>
+        <button id="make" type="button" class="primary big">
+          Make prescription
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <section id="review" class="screen hidden" aria-labelledby="review-h">
+    <div class="screen-head">
+      <button id="backToCompose" type="button" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Dictation
+      </button>
+      <span class="step">Step 2 of 3</span>
+    </div>
+    <h1 id="review-h">Check the prescription</h1>
+    <p class="small muted" style="margin:0">Every field can be edited. Tick <b>I have checked this medicine</b> on every card. Red cards must be fixed first, or ticked to use them as they are.</p>
+    <div id="cards"></div>
+    <button id="addMed" type="button">+ Add medicine</button>
+
+    <div class="card" style="margin-top:20px">
+      <div class="field"><label for="notes">Notes (general advice)</label><textarea id="notes" rows="2"></textarea></div>
+      <div class="field"><label for="followUp">Follow-up</label><input id="followUp" type="text"></div>
+    </div>
+
+    <div class="send-bar">
+      <p id="sendHint" class="send-hint" aria-live="polite"></p>
+      <button id="send" type="button" class="primary big">Create prescription image</button>
+    </div>
+  </section>
+
+  <section id="result" class="screen narrow hidden" aria-labelledby="result-h">
+    <div class="screen-head">
+      <button id="backToEdit" type="button" class="back-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        Edit
+      </button>
+      <span class="step">Step 3 of 3</span>
+    </div>
+    <h1 id="result-h">Prescription image</h1>
+    <p class="small muted">Check it once more. This is exactly what the patient will receive.</p>
+    <div class="preview"><img id="previewImg" alt="Prescription image preview"></div>
+    <div class="share-actions">
+      <button id="share" type="button" class="primary big">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        Share (WhatsApp)
+      </button>
+      <button id="download" type="button">Save image</button>
+      <button id="newRx" type="button">New prescription</button>
+    </div>
+    <p id="shareMsg" class="small muted" aria-live="polite"></p>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<template id="cardTpl">
+  <article class="card med">
+    <div class="med-head">
+      <strong class="title"></strong>
+      <span class="chip"></span>
+    </div>
+    <ul class="issues"></ul>
+    <div class="row">
+      <div class="field" data-field="drug"><label>Drug</label><input type="text" name="drug" autocomplete="off"></div>
+      <div class="field" data-field="strength"><label>Strength</label><input type="text" name="strength" placeholder="e.g. 500 mg" autocomplete="off"></div>
+    </div>
+    <div class="row">
+      <div class="field" data-field="dose"><label>Dose</label><input type="text" name="dose" placeholder="e.g. 1 tablet" autocomplete="off"></div>
+      <div class="field" data-field="days"><label>Days</label><input type="number" name="days" min="1" max="365" inputmode="numeric"></div>
+    </div>
+    <fieldset class="field" data-field="timesPerDay">
+      <legend>When to take</legend>
+      <div class="slots">
+        <label class="toggle"><input type="checkbox" name="morning"><svg class="tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Morning</label>
+        <label class="toggle"><input type="checkbox" name="afternoon"><svg class="tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Afternoon</label>
+        <label class="toggle"><input type="checkbox" name="night"><svg class="tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Night</label>
+        <label class="toggle"><input type="checkbox" name="asNeeded"><svg class="tick" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Only when needed</label>
+      </div>
+    </fieldset>
+    <div class="row">
+      <div class="field" data-field="foodRelation"><label>Food</label>
+        <select name="foodRelation">
+          <option value="">— Not stated —</option>
+          <option value="before">Before food</option>
+          <option value="after">After food</option>
+          <option value="none">With or without food</option>
+        </select>
+      </div>
+      <div class="field" data-field="instructions"><label>Other instructions</label><input type="text" name="instructions" placeholder="e.g. Once a week" autocomplete="off"></div>
+    </div>
+    <div class="source"></div>
+    <label class="confirm"><input type="checkbox" name="confirmed"><span class="confirm-text">I have checked this medicine</span></label>
+    <button type="button" class="link remove">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      Remove this medicine
+    </button>
+  </article>
+</template>
+
+<script src="capacitor.js"></script>  <!-- copied in by "npm run sync"; absent (harmless) in a plain browser -->
+<script src="version.js"></script>   <!-- written by the Pages deploy; absent locally -->
+<script src="parser.js"></script>
+<script src="rx-image.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
